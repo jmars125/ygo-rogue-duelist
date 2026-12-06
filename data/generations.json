@@ -1,0 +1,1062 @@
+{
+  "formats": {
+    "evolution": {
+      "name": "Generations",
+      "description": "Start with the original card pool. Unlock Synchro, Xyz, Pendulum, and Link strategies over nine duels.",
+      "rules": [
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        5
+      ]
+    },
+    "open-rules": {
+      "name": "Open Rules",
+      "description": "Play all nine duels under the modern rules with every Generations booster available from the start.",
+      "rules": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    }
+  },
+  "packs": [
+    {
+      "id": "GEN-TUNERS",
+      "name": "Tuner Workshop",
+      "rules": 2,
+      "round": 2,
+      "common": [
+        63977008,
+        9365703,
+        23571046,
+        36643046,
+        21615956,
+        23297235,
+        1557341,
+        59575539,
+        21454943,
+        67723438,
+        96363153,
+        53855409,
+        56410040,
+        9742784,
+        11069680,
+        1315120,
+        293542
+      ],
+      "rare": [
+        60800381,
+        44508094,
+        7391448,
+        29071332,
+        26593852,
+        73580471,
+        77075360,
+        81846453,
+        37675907
+      ],
+      "starter": [
+        63977008,
+        9365703,
+        23571046,
+        53855409,
+        96363153,
+        60800381,
+        26593852
+      ],
+      "enemy": [
+        63977008,
+        23571046,
+        9365703,
+        56410040,
+        1557341,
+        23297235,
+        96363153
+      ],
+      "enemyExtra": [
+        60800381,
+        26593852,
+        44508094,
+        7391448,
+        73580471
+      ]
+    },
+    {
+      "id": "GEN-OVERLAY",
+      "name": "Overlay Materials",
+      "rules": 2,
+      "round": 4,
+      "common": [
+        25259669,
+        94656263,
+        65367484,
+        18063928,
+        423585,
+        26082117,
+        3606728,
+        90673413,
+        17494901,
+        27068117,
+        13032689,
+        8512558,
+        6595475,
+        85119159,
+        4647954,
+        94770493
+      ],
+      "rare": [
+        84013237,
+        12014404,
+        21044178,
+        51735257,
+        95169481,
+        46772449,
+        62517849
+      ],
+      "starter": [
+        25259669,
+        94656263,
+        65367484,
+        26082117,
+        84013237,
+        12014404,
+        51735257
+      ],
+      "enemy": [
+        25259669,
+        94656263,
+        65367484,
+        18063928,
+        26082117,
+        8512558,
+        4647954
+      ],
+      "enemyExtra": [
+        84013237,
+        12014404,
+        51735257,
+        95169481
+      ]
+    },
+    {
+      "id": "GEN-SCALES",
+      "name": "Between the Scales",
+      "rules": 3,
+      "round": 5,
+      "common": [
+        20409757,
+        94415058,
+        16178681,
+        26270847,
+        40318957,
+        51531505,
+        15146890,
+        72714461,
+        53208660,
+        14920218,
+        47075569,
+        15978426,
+        27813661,
+        77826734,
+        83461421
+      ],
+      "rare": [
+        16691074,
+        1344018,
+        74850403,
+        68477598
+      ],
+      "starter": [
+        51531505,
+        15146890,
+        26270847,
+        40318957,
+        16178681,
+        53208660,
+        47075569
+      ],
+      "enemy": [
+        51531505,
+        15146890,
+        26270847,
+        40318957,
+        16178681,
+        53208660,
+        47075569
+      ],
+      "enemyExtra": [
+        16691074,
+        84013237
+      ]
+    },
+    {
+      "id": "GEN-LINKS",
+      "name": "Linked Network",
+      "rules": 4,
+      "round": 7,
+      "common": [
+        63528891,
+        10705656,
+        8567955,
+        80794697,
+        53309998,
+        35595518,
+        645087,
+        32295838,
+        36211150,
+        24154052,
+        9190563,
+        57160136,
+        43839002,
+        30114823,
+        16188701,
+        62706865,
+        2347477,
+        18789533,
+        71278040,
+        60018643,
+        7403341
+      ],
+      "rare": [
+        32995276,
+        48068378,
+        98978921,
+        77637979,
+        1861629,
+        6622715,
+        46947713,
+        88093706,
+        59859086,
+        52698008,
+        24842059,
+        53413628
+      ],
+      "starter": [
+        63528891,
+        10705656,
+        32295838,
+        16188701,
+        98978921,
+        77637979,
+        1861629
+      ],
+      "enemy": [
+        63528891,
+        10705656,
+        32295838,
+        16188701,
+        645087,
+        71278040,
+        18789533
+      ],
+      "enemyExtra": [
+        98978921,
+        77637979,
+        1861629,
+        46947713,
+        59859086
+      ]
+    },
+    {
+      "id": "GEN-FORGE",
+      "name": "Ashen Foundry",
+      "rules": 5,
+      "round": 8,
+      "style": "Fusion",
+      "common": [
+        68468459,
+        37683547,
+        62962630,
+        36577931,
+        81555617,
+        90179822,
+        99456344,
+        44362883,
+        36637374,
+        18973184,
+        82738008,
+        6763530,
+        99543666
+      ],
+      "rare": [
+        87746184,
+        72272462,
+        18666161,
+        44146295
+      ],
+      "starter": [
+        68468459,
+        62962630,
+        36577931,
+        44362883,
+        36637374,
+        87746184,
+        72272462
+      ],
+      "enemy": [
+        68468459,
+        62962630,
+        36577931,
+        99456344,
+        44362883,
+        36637374,
+        18973184
+      ],
+      "enemyExtra": [
+        87746184,
+        72272462,
+        18666161
+      ]
+    },
+    {
+      "id": "GEN-TIDE",
+      "name": "After the Flood",
+      "rules": 5,
+      "round": 8,
+      "style": "Fusion",
+      "common": [
+        37961969,
+        74078255,
+        73956664,
+        572850,
+        4928565,
+        33878367,
+        60362066,
+        6767771,
+        74920585,
+        1329620,
+        38436986,
+        34225426
+      ],
+      "rare": [
+        28226490,
+        92731385,
+        84330567
+      ],
+      "starter": [
+        73956664,
+        572850,
+        37961969,
+        74078255,
+        6767771,
+        92731385,
+        28226490
+      ],
+      "enemy": [
+        73956664,
+        572850,
+        37961969,
+        74078255,
+        4928565,
+        6767771,
+        74920585
+      ],
+      "enemyExtra": [
+        92731385,
+        28226490,
+        84330567
+      ]
+    },
+    {
+      "id": "GEN-ORBIT",
+      "name": "Orbital Occupation",
+      "rules": 5,
+      "round": 8,
+      "style": "Xyz",
+      "common": [
+        32909498,
+        68304193,
+        94392192,
+        31149212,
+        78534861,
+        4928565,
+        69540484,
+        34447918,
+        21639276,
+        33925864,
+        8953369,
+        82286798
+      ],
+      "rare": [
+        48626373,
+        73542331,
+        84013237
+      ],
+      "starter": [
+        68304193,
+        32909498,
+        31149212,
+        69540484,
+        34447918,
+        73542331,
+        48626373
+      ],
+      "enemy": [
+        32909498,
+        68304193,
+        94392192,
+        31149212,
+        78534861,
+        34447918,
+        69540484
+      ],
+      "enemyExtra": [
+        73542331,
+        48626373
+      ]
+    },
+    {
+      "id": "GEN-SURGE",
+      "name": "Voltage Split",
+      "rules": 5,
+      "round": 8,
+      "style": "Xyz",
+      "common": [
+        76145933,
+        13533678,
+        75922381,
+        2311090,
+        49928686,
+        15443125,
+        42431833,
+        88836438,
+        68250822,
+        9365703,
+        23571046,
+        293542
+      ],
+      "rare": [
+        54498517,
+        27381364,
+        72329844,
+        12014404
+      ],
+      "starter": [
+        76145933,
+        13533678,
+        75922381,
+        2311090,
+        15443125,
+        54498517,
+        27381364
+      ],
+      "enemy": [
+        76145933,
+        13533678,
+        75922381,
+        2311090,
+        49928686,
+        9365703,
+        15443125
+      ],
+      "enemyExtra": [
+        54498517,
+        27381364,
+        72329844
+      ]
+    },
+    {
+      "id": "GEN-PALACE",
+      "name": "The Long Corridor",
+      "rules": 5,
+      "round": 8,
+      "style": "Trap",
+      "common": [
+        75730490,
+        1225009,
+        73602965,
+        48745395,
+        37629703,
+        2511,
+        33407125,
+        74018812,
+        32785578,
+        68779682,
+        69895264
+      ],
+      "rare": [
+        81497285,
+        2347656,
+        92714517,
+        5380979
+      ],
+      "starter": [
+        1225009,
+        2347656,
+        74018812,
+        37629703,
+        92714517,
+        5380979,
+        33407125
+      ],
+      "enemy": [
+        1225009,
+        75730490,
+        2347656,
+        74018812,
+        37629703,
+        92714517,
+        5380979
+      ],
+      "enemyExtra": []
+    },
+    {
+      "id": "GEN-TENPAI",
+      "name": "Dragon Relay",
+      "rules": 5,
+      "round": 8,
+      "style": "Synchro",
+      "common": [
+        91810826,
+        65326118,
+        23657016,
+        39931513,
+        55484152,
+        25388971,
+        66730191,
+        30336082,
+        21615956,
+        23297235,
+        56410040
+      ],
+      "rare": [
+        82570174,
+        18969888,
+        44508094,
+        73580471
+      ],
+      "starter": [
+        39931513,
+        91810826,
+        65326118,
+        66730191,
+        30336082,
+        82570174,
+        18969888
+      ],
+      "enemy": [
+        39931513,
+        91810826,
+        65326118,
+        23657016,
+        66730191,
+        30336082,
+        23297235
+      ],
+      "enemyExtra": [
+        82570174,
+        18969888,
+        73580471
+      ]
+    },
+    {
+      "id": "GEN-FUSE",
+      "name": "Forge Contract",
+      "rules": 5,
+      "round": 8,
+      "style": "Link",
+      "common": [
+        60764609,
+        26434972,
+        99989863,
+        35552985,
+        98567237,
+        63977008,
+        56410040,
+        10705656,
+        16188701,
+        18789533
+      ],
+      "rare": [
+        32991300,
+        82135803,
+        46640168,
+        2463794,
+        11464648,
+        49867899
+      ],
+      "starter": [
+        60764609,
+        98567237,
+        35552985,
+        99989863,
+        2463794,
+        49867899,
+        82135803
+      ],
+      "enemy": [
+        60764609,
+        98567237,
+        35552985,
+        16188701,
+        18789533,
+        99989863,
+        10705656
+      ],
+      "enemyExtra": [
+        2463794,
+        49867899,
+        82135803
+      ]
+    },
+    {
+      "id": "GEN-RYZE",
+      "name": "Frame Assembly",
+      "rules": 5,
+      "round": 8,
+      "style": "Xyz",
+      "common": [
+        34022970,
+        8633261,
+        72238166,
+        61116514,
+        6798031,
+        33787730,
+        60394026,
+        35844557,
+        25259669,
+        94656263,
+        18063928
+      ],
+      "rare": [
+        34909328,
+        7511613,
+        84013237,
+        21044178
+      ],
+      "starter": [
+        34022970,
+        8633261,
+        35844557,
+        72238166,
+        6798031,
+        34909328,
+        7511613
+      ],
+      "enemy": [
+        34022970,
+        8633261,
+        35844557,
+        72238166,
+        61116514,
+        6798031,
+        25259669
+      ],
+      "enemyExtra": [
+        34909328,
+        7511613,
+        84013237,
+        21044178
+      ]
+    },
+    {
+      "id": "GEN-FOREST",
+      "name": "Quiet Canopy",
+      "rules": 5,
+      "round": 8,
+      "style": "Synchro",
+      "common": [
+        25592142,
+        35778533,
+        61980241,
+        38648860,
+        24779554,
+        93723936,
+        98385955,
+        3496543,
+        99289828,
+        62995268,
+        94845588,
+        39491690,
+        20934683
+      ],
+      "rare": [
+        14307929,
+        77313225,
+        41924516,
+        46396218,
+        73391962
+      ],
+      "starter": [
+        25592142,
+        61980241,
+        98385955,
+        99289828,
+        94845588,
+        77313225,
+        14307929
+      ],
+      "enemy": [
+        25592142,
+        61980241,
+        98385955,
+        24779554,
+        38648860,
+        99289828,
+        94845588
+      ],
+      "enemyExtra": [
+        77313225,
+        41924516,
+        14307929,
+        73391962
+      ]
+    },
+    {
+      "id": "GEN-RITE",
+      "name": "Serpent Rite",
+      "rules": 5,
+      "round": 8,
+      "style": "Ritual",
+      "common": [
+        18176525,
+        82782870,
+        17954937,
+        45171524,
+        81560239,
+        13048472,
+        96729612,
+        95658967,
+        33184167,
+        58551308,
+        58577036,
+        44702857
+      ],
+      "rare": [
+        19899073,
+        55397172
+      ],
+      "starter": [
+        18176525,
+        82782870,
+        45171524,
+        81560239,
+        19899073,
+        55397172,
+        13048472
+      ],
+      "enemy": [
+        18176525,
+        82782870,
+        45171524,
+        81560239,
+        19899073,
+        55397172,
+        13048472
+      ],
+      "enemyExtra": []
+    },
+    {
+      "id": "GEN-RABBIT",
+      "name": "Down the Shortcut",
+      "rules": 5,
+      "round": 8,
+      "style": "Link",
+      "common": [
+        20726052,
+        94722358,
+        57111661,
+        96676583,
+        32061192,
+        69272449,
+        68337209,
+        18789533,
+        71278040,
+        645087,
+        63528891,
+        10705656
+      ],
+      "rare": [
+        21848500,
+        68059897,
+        95454996,
+        30342076,
+        77637979
+      ],
+      "starter": [
+        96676583,
+        32061192,
+        69272449,
+        68337209,
+        21848500,
+        68059897,
+        95454996
+      ],
+      "enemy": [
+        96676583,
+        32061192,
+        69272449,
+        68337209,
+        18789533,
+        71278040,
+        645087
+      ],
+      "enemyExtra": [
+        21848500,
+        68059897,
+        95454996,
+        30342076
+      ]
+    },
+    {
+      "id": "GEN-WARD",
+      "name": "Marble Barricade",
+      "rules": 5,
+      "round": 8,
+      "style": "Trap",
+      "common": [
+        91438674,
+        2674965,
+        65889305,
+        38379052,
+        91284003,
+        63198739,
+        29095457,
+        41488249,
+        56506740,
+        92501449,
+        27556460,
+        32295838,
+        21615956
+      ],
+      "rare": [
+        81418467,
+        98978921,
+        77637979
+      ],
+      "starter": [
+        91438674,
+        2674965,
+        65889305,
+        38379052,
+        91284003,
+        63198739,
+        56506740
+      ],
+      "enemy": [
+        91438674,
+        65889305,
+        38379052,
+        91284003,
+        63198739,
+        56506740,
+        32295838
+      ],
+      "enemyExtra": [
+        98978921,
+        77637979
+      ]
+    },
+    {
+      "id": "GEN-RA05",
+      "name": "Rarity Collection V Selection",
+      "rules": 5,
+      "round": 8,
+      "style": "Spell",
+      "date": "2026-04-17",
+      "product_reference": "konami-na:rarity-collection-v",
+      "coverage": "curated-reprints",
+      "common": [
+        49036338,
+        38814750,
+        56746202,
+        26077387,
+        83764718,
+        5318639,
+        67169062,
+        25789292,
+        81439173,
+        12923641,
+        48130397
+      ],
+      "rare": [
+        27204311,
+        12580477,
+        10045474,
+        74997493,
+        40216089,
+        24842059,
+        65741786,
+        52687916,
+        90448279,
+        50277355
+      ],
+      "starter": [
+        49036338,
+        38814750,
+        56746202,
+        83764718,
+        5318639,
+        25789292,
+        10045474
+      ],
+      "enemy": [
+        49036338,
+        38814750,
+        56746202,
+        26077387,
+        83764718,
+        25789292,
+        10045474
+      ],
+      "enemyExtra": [
+        74997493,
+        40216089,
+        24842059,
+        65741786,
+        50277355
+      ],
+      "source_url": "https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=1&pid=2000001606000&request_locale=en&rp=99999"
+    }
+  ],
+  "duelists": [
+    {
+      "id": 151,
+      "pack": "GEN-TUNERS",
+      "name": "Aster Vale",
+      "base": 4,
+      "race": "Machine",
+      "theme": "A rail-yard duelist who turns scrap and small Tuners into Synchro threats."
+    },
+    {
+      "id": 152,
+      "pack": "GEN-OVERLAY",
+      "name": "Mira Voss",
+      "base": 12,
+      "race": "Warrior",
+      "theme": "A tactician who turns pairs of Level 4 monsters into flexible Xyz threats."
+    },
+    {
+      "id": 153,
+      "pack": "GEN-SCALES",
+      "name": "Iona Tess",
+      "base": 3,
+      "race": "Spellcaster",
+      "theme": "A scale specialist who rebuilds after losing her field."
+    },
+    {
+      "id": 154,
+      "pack": "GEN-LINKS",
+      "name": "Rook Sato",
+      "base": 17,
+      "race": "Cyberse",
+      "theme": "A network builder who extends from small Cyberse bodies and fights for the shared zones."
+    },
+    {
+      "id": 155,
+      "pack": "GEN-FORGE",
+      "name": "Cinder Reyes",
+      "base": 1,
+      "race": "Dragon",
+      "theme": "A foundry foreman who turns spare material into Fusion threats."
+    },
+    {
+      "id": 156,
+      "pack": "GEN-TIDE",
+      "name": "Neris Sable",
+      "base": 18,
+      "race": "Aqua",
+      "theme": "A salvage diver who builds from the Graveyard and punishes careless removal."
+    },
+    {
+      "id": 157,
+      "pack": "GEN-ORBIT",
+      "name": "Soren Jett",
+      "base": 6,
+      "race": "Psychic",
+      "theme": "An orbital guard who cuts off resources and consolidates into Rank 7 monsters."
+    },
+    {
+      "id": 158,
+      "pack": "GEN-SURGE",
+      "name": "Pip Calder",
+      "base": 16,
+      "race": "Thunder",
+      "theme": "A street engineer who builds a fast board around Level and Rank 2 monsters."
+    },
+    {
+      "id": 159,
+      "pack": "GEN-PALACE",
+      "name": "Vera Thorn",
+      "base": 15,
+      "race": "Fiend",
+      "theme": "A castle keeper who builds advantage through Normal Traps."
+    },
+    {
+      "id": 160,
+      "pack": "GEN-TENPAI",
+      "name": "Kei Ember",
+      "base": 1,
+      "race": "Dragon",
+      "theme": "A courier who keeps a quiet field until the Battle Phase."
+    },
+    {
+      "id": 161,
+      "pack": "GEN-FUSE",
+      "name": "Malk Ferrum",
+      "base": 17,
+      "race": "Fiend",
+      "theme": "A contract smith who changes small Fiends into Extra Deck pressure."
+    },
+    {
+      "id": 162,
+      "pack": "GEN-RYZE",
+      "name": "Ren Solari",
+      "base": 4,
+      "race": "Thunder",
+      "theme": "A circuit racer who assembles Rank 4 machines from redundant starters."
+    },
+    {
+      "id": 163,
+      "pack": "GEN-FOREST",
+      "name": "Thalia North",
+      "base": 17,
+      "race": "Spellcaster",
+      "theme": "A forest ranger who spends back-row resources to assemble layered Synchro combos."
+    },
+    {
+      "id": 164,
+      "pack": "GEN-RITE",
+      "name": "Ari Coil",
+      "base": 7,
+      "race": "Reptile",
+      "theme": "A ritualist who cycles Tributes into recovering resources and large Reptile threats."
+    },
+    {
+      "id": 165,
+      "pack": "GEN-RABBIT",
+      "name": "Pax Wren",
+      "base": 4,
+      "race": "Cyberse",
+      "theme": "A courier who uses banishment to move Cyberse bodies across a Link board."
+    },
+    {
+      "id": 166,
+      "pack": "GEN-WARD",
+      "name": "Junia Slate",
+      "base": 15,
+      "race": "Warrior",
+      "theme": "An arena captain who turns continuous Traps and Normal Monsters into a defensive front."
+    },
+    {
+      "id": 167,
+      "pack": "GEN-RA05",
+      "name": "Curator Rowan",
+      "base": 17,
+      "race": "Spellcaster",
+      "theme": "A museum duelist who uses proven removal and utility reprints to turn any draw into an answer."
+    }
+  ]
+}

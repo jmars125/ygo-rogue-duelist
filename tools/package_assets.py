@@ -131,7 +131,14 @@ def pruned_engine_files(web):
     web = Path(web)
     scripts = json.loads((web / 'scripts.json').read_text(encoding='utf8'))
     engine_data = json.loads((web / 'engine-data.json').read_text(encoding='utf8'))
-    keep = duel_card_ids(web, engine_data, scripts)
+    extension = web / 'generations-engine.json'
+    if extension.is_file():
+        staged = json.loads(extension.read_text(encoding='utf8'))
+        all_data = {**engine_data, **staged.get('engine_data', {})}
+        all_scripts = {**scripts, **staged.get('scripts', {})}
+    else:
+        all_data, all_scripts = engine_data, scripts
+    keep = duel_card_ids(web, all_data, all_scripts)
     card_script = re.compile(r'c(\d+)\.lua')
     pruned_scripts = {name: text for name, text in scripts.items()
                       if not (m := card_script.fullmatch(name)) or int(m.group(1)) in keep}

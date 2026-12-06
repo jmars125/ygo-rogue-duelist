@@ -215,6 +215,9 @@ def copies(run,key):return 0 if run.get('challenge_level')==-1 else run.get('art
 
 def minimum(run):
  from content import BOSS_EVERY, fixed_deck
+ if (run.get('format') or {}).get('id')=='speed-duel':return 20
+ if (run.get('format') or {}).get('id')=='rush-duel':return 40
+ if (run.get('format') or {}).get('id')=='world-championship':return 40
  if fixed_deck(run):return 20
  # Derive from completed rounds so existing saves and repeat loops agree.
  progress=run.get('secret_deck_minimum',40) if run.get('secret_challenge') else 40 if run.get('loop',0)>0 else min(40,20+10*(max(0,run.get('round',0))//BOSS_EVERY))

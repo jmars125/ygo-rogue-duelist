@@ -34,7 +34,7 @@ export function resetLocalizedCards(){
 }
 
 let busy=0;                        // the card being drawn now, so a screen asking again does not queue it twice
-const eligible=id=>lang!=='en'&&id>0&&id<100000000&&!failed.has(id)&&id!==busy;
+const eligible=id=>lang!=='en'&&id>0&&id<100000000&&!failed.has(id)&&id!==busy&&!cardOf(id)?.reference_tile;
 
 // The picture for a card, or undefined (the caller shows the English scan); schedules the picture when it is missing.
 export function localizedImage(id){

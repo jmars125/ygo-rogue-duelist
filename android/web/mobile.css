@@ -4898,3 +4898,29 @@ button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:un
    (selection-feedback.js forcedSourceArt). The locked Battle Phase button passes taps to its row, which says why in the
    top-right toast (mobile.js battlePhaseNotice). */
 .phases button[data-phase="8"]:disabled{pointer-events:none}
+
+/* The middle row is shared by both duelists. Keep phase controls clear of its two zones. */
+.duel .mat.with-extra-zones{grid-template-rows:repeat(3,minmax(0,1fr)) minmax(16px,auto) repeat(2,minmax(0,1fr))}
+.duel .mat.with-extra-zones .phases{grid-row:4}
+.duel .zone.modern-zone.empty{color:#d6e9f4}
+.modern-field-badge{
+ position:absolute;top:0;right:0;z-index:4;max-width:100%;overflow:hidden;
+ padding:1px 3px;border-radius:0 0 0 4px;background:#0b1423f2;color:#e4f1ff;
+ font-size:clamp(8px,1vw,12px);font-weight:700;white-space:nowrap;pointer-events:none
+}
+.duel .zone.can-attack .modern-field-badge{right:auto;left:0;border-radius:0 0 4px 0}
+.run-mode-picker h3{font-size:15px;margin:.25rem 0 .5rem}
+.generation-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #8fabb342}
+.generation-choices button{min-width:0;display:grid;gap:4px;align-content:start;text-align:start;overflow-wrap:anywhere;font-size:14px}
+.generation-choices small{line-height:1.35;font-weight:500}
+.run-mode-setup{display:grid;gap:10px;width:min(360px,100%)}
+.run-mode-setup p{margin:0;line-height:1.45}
+.run-mode-setup label{font-weight:700}
+.run-mode-setup select{width:100%;padding:8px;background:var(--ui-bar);color:inherit;border:1px solid #537e8b;border-radius:5px;color-scheme:dark}
+.run-snapshot-option:not([hidden]){display:grid;gap:10px}
+.run-mode-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:4px}
+@media(max-width:350px){.generation-choices{grid-template-columns:1fr}}
+.release-calendar { max-width: 48rem; margin-inline: auto; width: 100%; padding: 1rem; }
+.release-calendar ol { list-style: none; margin: 1rem 0; padding: 0; }
+.release-calendar li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .75rem; padding: .6rem 0; border-bottom: 1px solid #99b6d333; }
+.release-calendar time { white-space: nowrap; font-variant-numeric: tabular-nums; }

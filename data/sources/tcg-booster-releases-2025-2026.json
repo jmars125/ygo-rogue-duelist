@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "source": "https://www.yugioh-card.com/en/products/booster-pack/",
+  "observed": "2026-12-06",
+  "product_references": [
+    {"id": "konami-na:supreme-darkness", "region": "TCG", "market": "North America", "date": "2025-01-24", "name": "Supreme Darkness"},
+    {"id": "konami-na:maze-of-the-master", "region": "TCG", "market": "North America", "date": "2025-03-14", "name": "Maze of the Master"},
+    {"id": "konami-na:quarter-century-stampede", "region": "TCG", "market": "North America", "date": "2025-04-11", "name": "Quarter Century Stampede"},
+    {"id": "konami-na:alliance-insight", "region": "TCG", "market": "North America", "date": "2025-05-02", "name": "Alliance Insight"},
+    {"id": "konami-na:monster-mayhem", "region": "TCG", "market": "North America", "date": "2025-06-13", "name": "Battles of Legend: Monster Mayhem"},
+    {"id": "konami-na:duelists-advance", "region": "TCG", "market": "North America", "date": "2025-07-04", "name": "Duelist’s Advance"},
+    {"id": "konami-na:justice-hunters", "region": "TCG", "market": "North America", "date": "2025-08-01", "name": "Justice Hunters"},
+    {"id": "konami-na:retro-pack-2-2025", "region": "TCG", "market": "North America", "date": "2025-08-29", "name": "Retro Pack 2"},
+    {"id": "konami-na:limited-pack-world-championship-2025", "region": "TCG", "market": "North America", "date": "2025-08-30", "name": "Limited Pack World Championship 2025"},
+    {"id": "konami-na:doom-of-dimensions", "region": "TCG", "market": "North America", "date": "2025-09-26", "name": "Doom of Dimensions"},
+    {"id": "konami-na:phantom-revenge", "region": "TCG", "market": "North America", "date": "2025-12-19", "name": "Phantom Revenge"},
+    {"id": "konami-na:burst-protocol", "region": "TCG", "market": "North America", "date": "2026-02-06", "name": "Burst Protocol"},
+    {"id": "konami-na:maze-of-muertos", "region": "TCG", "market": "North America", "date": "2026-02-20", "name": "Maze of Muertos"},
+    {
+      "id": "konami-na:rarity-collection-v",
+      "region": "TCG",
+      "market": "North America",
+      "date": "2026-04-17",
+      "name": "Rarity Collection V",
+      "source": "https://www.yugioh-card.com/en/products/ra05/",
+      "tournament_store_launch": "2026-04-15",
+      "announced_set_size": 152,
+      "checklist": "https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=1&pid=2000001606000&request_locale=en&rp=99999",
+      "checklist_date": "2026-04-10",
+      "listed_cards": 150
+    },
+    {"id": "konami-na:blazing-dominion", "region": "TCG", "market": "North America", "date": "2026-05-08", "name": "Blazing Dominion"},
+    {"id": "konami-na:glorious-gallery", "region": "TCG", "market": "North America", "date": "2026-06-05", "name": "Battles of Legend: Glorious Gallery"},
+    {"id": "konami-na:chaos-origins", "region": "TCG", "market": "North America", "date": "2026-07-03", "name": "Chaos Origins"},
+    {"id": "konami-na:limited-pack-world-championship-2026", "region": "TCG", "market": "North America", "date": "2026-08-29", "name": "Yu-Gi-Oh! TCG Limited Pack World Championship 2026"},
+    {"id": "konami-na:beyond-the-brave", "region": "TCG", "market": "North America", "date": "2026-10-09", "name": "Beyond the Brave"},
+    {
+      "id": "konami-na:glorious-victors",
+      "region": "TCG",
+      "market": "North America",
+      "date": "2026-12-04",
+      "name": "Glorious Victors",
+      "checklist": "https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=1&pid=2000001729000&request_locale=en&rp=99999&sess=1",
+      "listed_cards": 60
+    }
+  ]
+}

@@ -4,6 +4,7 @@ Existing artwork is used. Anubis’s background removal and square portrait crop
 
 - Existing browser-version cached assets were reused.
 - Card images and booster packaging: YGOPRODeck, https://ygoprodeck.com/api-guide/ . Some booster packaging URLs come from the YGOJSON set metadata.
+- Additional Generations card scans were imported by printing ID from the supplied Project Ignis image cache. The game refers to existing printed pack covers where available. Other Generations boosters use illustrated campaign covers, marked on the wrapper.
 - English/Japanese card and set metadata: YGOJSON, https://github.com/iconmaster5326/YGOJSON . Four incomplete Japanese set tables are supplemented from YGOPRODeck set checklists.
 - Character portraits: Konami Duel Links official character assets, https://www.konami.com/yugioh/duel_links/en/ .
 - Artifact icons are crops of existing card illustrations.

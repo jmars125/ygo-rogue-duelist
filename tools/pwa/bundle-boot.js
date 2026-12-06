@@ -3,9 +3,8 @@ const status=()=>new Promise((resolve,reject)=>{const channel=new MessageChannel
 // Discord Dec 1 (Galadorn): no top-level await. The itch.io desktop app's older Chromium rejects it ("Unexpected reserved
 // word") before any line runs, so the message below never showed and the loading screen stayed on "Checking game files".
 (async()=>{try{
- // The itch.io desktop app serves games from itch-cave://, where no service worker can run (Discord, 2026-11-16).
- // The Windows app is the one desktop version (user, 2026-11-16), so this points there.
- if(!/^https?:$/.test(location.protocol))throw Error('The itch.io desktop app cannot run this game. Play it in your web browser on itch.io, or get the Windows app, which runs fully offline: github.com/Thronior/ygo-rogue-duelist/releases/latest/download/YGO-Rogue-Windows-Setup.exe');
+ // The itch.io desktop app serves games from itch-cave://, where service workers are unavailable.
+ if(!/^https?:$/.test(location.protocol))throw Error('Open the game in your web browser to load the artwork and play.');
  if(!navigator.serviceWorker)throw Error('This browser cannot load artwork inside the embedded player. Please open the game directly.');
  const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
  await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('The embedded player could not finish loading. Please retry or open the game directly.')),25000))]);

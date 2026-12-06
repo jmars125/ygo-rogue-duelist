@@ -14,7 +14,7 @@ export class ReplayViewer extends CPUViewer{
   clearTimeout(this.timer);this.engine?.destroy();this.engine=null;const generation=++this.generation;this.history=[];this.decisions=[];this.paused=true;this.state=null;this.error='';this.preview=null;
   this.root.innerHTML='<section class="loading"><img class="loading-wizard" src="assets/time-wizard.png" alt="Time Wizard"><h2>Preparing replay…</h2><progress></progress></section>';
   const resources=await loadDuelResources();if(generation!==this.generation)return;
-  const created=await new MobileDuel([...this.content.cards,...(this.content.tokenCards||[])]).init(resources);
+  const created=await new MobileDuel([...this.content.cards,...(this.content.generationsCards||[]),...(this.content.tokenCards||[]),...(this.content.speedDuelSkills||[])]).init(resources);
   if(generation!==this.generation){created.destroy();return}this.engine=created;
   this.state=this.engine.start(...this.record.start);
   // Watching must never record over the stored duel.

@@ -3,6 +3,8 @@ const copies=(run,key)=>run.challenge_level===-1?0:(run.artifacts||[]).filter(k=
 // Keep in step with content.fixed_deck: the Deck Assembler variant edits his own deck.
 export function fixedDeck(run,character={}){return !!(character.copycat||character.engine_deck&&!run?.variant)}
 export function deckMinimum(run,character={}){
+ if(run.format?.id==='speed-duel')return 20;
+ if(['world-championship','rush-duel'].includes(run.format?.id))return 40;
  if(fixedDeck(run,character))return 20;
  const progress=run.secret_challenge?(run.secret_deck_minimum??40):run.loop>0?40:Math.min(40,20+10*Math.floor(Math.max(0,run.round||0)/3));
  if(copies(run,'cursed_singleton_pact'))return 20;
@@ -17,7 +19,12 @@ export function overCopyLimit(run,cardById){
  for(const i of run.selected||[]){const c=cardById(run.pool[i]);if(!c)continue;const alias=c.data?.alias,base=alias?cardById(alias):null,name=(base||c).name;counts.set(name,(counts.get(name)||0)+1)}
  return [...counts].filter(([,n])=>n>limit).map(([name,count])=>({name,count,limit}));
 }
-export function copyLimitText(run){const limit=copyLimit(run);return limit===null?'No copy limit (Broken Limiter).':limit===1?'One copy of each card (Singleton Pact).':'Maximum three copies.'}
+export function copyLimitText(run){
+ const limit=copyLimit(run);
+ if(run.format?.banlist&&limit===null)return 'Format card limits apply.';
+ const description=limit===null?'No copy limit (Broken Limiter).':limit===1?'One copy of each card (Singleton Pact).':'Maximum three copies.';
+ return run.format?.banlist?description+' Format card limits apply.':description;
+}
 export function deckMinimumNotice(run){
  const increase=Number(run.last_deck_minimum_increase)||0;
  return increase>0?`<p class="deck-minimum-increase" role="status">Minimum Deck Size +${increase}</p>`:'';

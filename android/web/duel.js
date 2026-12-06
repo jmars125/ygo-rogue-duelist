@@ -9,6 +9,7 @@ import {planBattle} from './battle-planner.js';
 import {FieldKnowledge} from './field-knowledge.js';
 import {smartContext,exodiaPieces,egyptianGods,preferredSelectionCount,swapParity,diceJarOdds} from './smart_policy.js';
 import {DuelEngine,M,R,I,B,L,P} from './engine.js';
+import {choosePendulumScale,isPendulum,pendulumZones,MODERN_EXTRA_TYPES} from './modern-cpu.js';
 import {observeSleeveMessage,sleeveMetricsEvent} from './sleeve-metrics.js';
 import {withGrowth,GROWTH_HINT} from './time-wizard-growth.js';
 import {statText} from './stat-cap.js';
@@ -68,6 +69,8 @@ export class MobileDuel extends DuelEngine {
   }
  }
  start(...args){this.selfReturns=null;this.metalmorphShields=null;this.effectShieldUsed=new Map();this.solvingMoves=null;this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.handSeen=null;this.handNameGuesses=0;this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.hiddenAttackGuesses=[0,0];this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.summonedMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;
+  this.modernSummon=null;
+  this.specialSummonAttempt=null;this.cancelledSpecialSummons=null;
   // Secret (time-wizard-growth.js): only for human seats (humanSeats) holding a Time Wizard; recorded with the duel.
   if(this.humanSeats?.length)args[8]=withGrowth(args[8],args,this.humanSeats,this.data);
   return super.start(...args)}
@@ -335,6 +338,7 @@ export class MobileDuel extends DuelEngine {
    const link=this.activeChain?.find(c=>c.link===m.chain_size);if(link)link.inactive=true;
   }
   if(m.type===M.CHAIN_END){this.activeChain=[];this.chainDepth=0;this.effect=null;this.materialSubject=null;this.materialSet=false;}
+  if([M.SPSUMMONED,M.NEW_PHASE,M.NEW_TURN].includes(m.type))this.modernSummon=null;
   // An effect that resolves outside any chain (Maharaghi's Draw Phase look) must not borrow an older card's name: the
   // reveal window was titled "Swords of Revealing Light" turns later (Discord, Eriko, 2026-11-18).
   if([M.NEW_PHASE,M.NEW_TURN].includes(m.type)&&!this.activeChain?.length)this.effect=null;
@@ -406,8 +410,15 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
  effectYesRepeats(m){return this.lastEffectYes?.key===this.effectYesKey(m)&&this.lastEffectYes.board===this.effectYesBoard()}
  attackBoardKey(){return JSON.stringify([this.turn,this.phase,this.lp,[0,1].map(p=>[L.MZONE,L.SZONE].map(loc=>this.query(p,loc).map(c=>c?[c.code,c.position,c.attack,c.defense,c.status,c.equipTarget,c.counters]:null)))]);}
  attackWasCancelled(p,c){const previous=this.cancelledAttacks?.get(p+':'+c.sequence);return previous!==undefined&&previous===this.attackBoardKey();}
+ specialSummonKey(p,c){return [p,c.code,c.location,c.sequence].join(':')}
  respond(r){const m=this.pending;
-  if(m?.type===M.SELECT_IDLECMD){const lists={[I.SELECT_SPELL_SET]:m.spell_sets,[I.SELECT_ACTIVATE]:m.activates,[I.SELECT_SUMMON]:m.summons,[I.SELECT_SPECIAL_SUMMON]:m.special_summons,[I.SELECT_MONSTER_SET]:m.monster_sets};this.placementCode=lists[r.action]?.[r.index]?.code||0;
+  if(m?.type===M.SELECT_IDLECMD){const lists={[I.SELECT_SPELL_SET]:m.spell_sets,[I.SELECT_ACTIVATE]:m.activates,[I.SELECT_SUMMON]:m.summons,[I.SELECT_SPECIAL_SUMMON]:m.special_summons,[I.SELECT_MONSTER_SET]:m.monster_sets};const card=lists[r.action]?.[r.index];this.placementCode=card?.code||0;
+  this.specialSummonAttempt=card&&r.action===I.SELECT_SPECIAL_SUMMON?{player:m.player,key:this.specialSummonKey(m.player,card)}:null;
+  this.modernSummon=null;
+  if(this.rules>=3&&r.action===I.SELECT_SPECIAL_SUMMON){
+   if(card?.location===L.SZONE&&isPendulum(this,card))this.modernSummon='pendulum';
+   if(card?.location===L.EXTRA&&(this.data[card.code]?.type&MODERN_EXTRA_TYPES))this.modernSummon='extra';
+  }
    // The Normal Summons still open when a card was activated, for target prompts that need them (Brain Control, flag c9299a1c2a).
    // Its position changes and Battle Phase too, for Equip Spell targets (flag 49546946).
    this.lastIdle=r.action===I.SELECT_SUMMON||r.action===I.SELECT_MONSTER_SET?null:{player:m.player,turn:this.turn,summons:m.summons,pos_changes:m.pos_changes,to_bp:m.to_bp};}
@@ -432,7 +443,17 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   if(m?.type===M.SELECT_BATTLECMD&&r.action===B.SELECT_CHAIN)this.effect={code:m.chains[r.index]?.code,player:m.player};
   if(m?.type===M.SELECT_CARD&&r.indicies===null&&this.selectionHint===549&&this.attacker?.player===m.player&&m.selects.every(c=>c.controller!==m.player&&c.location===L.MZONE))this.cancelledAttacks.set(m.player+':'+this.attacker.sequence,this.attackBoardKey());
   if(m?.type===M.SELECT_OPTION&&Number.isInteger(r.index)){const options=[...(m.options||[])].map(Number);if(options.includes(60)&&options.includes(61))this.coinCall={heads:options[r.index]===60,code:this.resolvingChain||0,turn:this.turn,player:m.player}}
-  this.selectionHint=null;return super.respond(r);
+  // An empty material selection can cancel a summon and return to exactly the same idle prompt.
+  const attempt=this.specialSummonAttempt;
+  const cancelled=attempt&&m?.player===attempt.player&&((m.type===M.SELECT_CARD&&m.can_cancel&&!r.indicies?.length)||(m.type===M.SELECT_UNSELECT_CARD&&m.can_cancel&&!m.can_finish&&r.index==null));
+  const board=cancelled?this.effectYesBoard():null;
+  this.selectionHint=null;const state=super.respond(r);
+  if(cancelled&&this.pending?.type===M.SELECT_IDLECMD&&this.pending.player===attempt.player&&board===this.effectYesBoard()){
+   if(this.cancelledSpecialSummons?.board!==board)this.cancelledSpecialSummons={board,keys:new Set()};
+   this.cancelledSpecialSummons.keys.add(attempt.key);
+  }
+  if(this.pending?.type===M.SELECT_IDLECMD||state.finished)this.specialSummonAttempt=null;
+  return state;
  }
  summary(){return [...this.events,sleeveMetricsEvent(this),{kind:'duel_metrics',grave_monsters:this.query(0,L.GRAVE).filter(c=>c&&(this.data[c.code]?.type&1)).length,...this.peak,banished_count:this.core.duelQueryCount(this.h,0,L.REMOVED)+this.core.duelQueryCount(this.h,1,L.REMOVED)}]}
  // Engine queries cross the WASM boundary and allocate card records. A decision
@@ -458,6 +479,14 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
  auto(m=this.pending){
   const previous=this.decisionQueries;this.decisionQueries=new Map();
   try{
+   let summonIndices;
+   if(m?.type===M.SELECT_IDLECMD&&this.cancelledSpecialSummons){
+    if(this.cancelledSpecialSummons.board!==this.effectYesBoard())this.cancelledSpecialSummons=null;
+    else{
+     summonIndices=m.special_summons.map((_,index)=>index).filter(index=>!this.cancelledSpecialSummons.keys.has(this.specialSummonKey(m.player,m.special_summons[index])));
+     m={...m,special_summons:summonIndices.map(index=>m.special_summons[index])};
+    }
+   }
    let r=this.chooseDecision(m);
    // Nuvia the Wicked and Boar Soldier destroy themselves when Normal Summoned; they can still be Set (behaviour flag 2026-11-06).
    // Except Boar Soldier summoned on purpose to turn on Last Will (cpu-combos boarWillLine, 2026-11-28).
@@ -491,7 +520,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    if(m?.type===M.SELECT_IDLECMD&&r?.action===I.SELECT_MONSTER_SET&&this.name(m.monster_sets[r.index]?.code)==='Mushroom Man #2'&&this.cpuReviewRules?.mushroom!==false&&this.query(m.player,L.MZONE).some(x=>x&&this.name(x.code)!=='Mushroom Man #2')){
     const index=m.summons.findIndex(c=>this.name(c.code)==='Mushroom Man #2');if(index>=0)r={...r,action:I.SELECT_SUMMON,index};
    }
-   return r;
+   return summonIndices&&r?.action===I.SELECT_SPECIAL_SUMMON?{...r,index:summonIndices[r.index]}:r;
   }finally{this.decisionQueries=previous;}
  }
  // Dice Jar flips when attacked: not Set or summoned while its roll is likelier to finish us than them. Set at 2800 LP
@@ -526,6 +555,11 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   if(m.type===M.SELECT_PLACE){
    // Prefer the center of each row without changing controller/row priority or legal zones.
    const places=this.choices(m).map(c=>c.response.places[0]);
+   if(this.rules>=3&&isPendulum(this,{code:this.placementCode})&&m.count===1){
+    const [left]=pendulumZones(this.rules);
+    const preferred=places.find(p=>p.player===m.player&&p.location===L.SZONE&&p.sequence===left);
+    if(preferred)return {type:R.SELECT_PLACE,places:[preferred]};
+   }
    const destiny=[L.DECK,L.HAND,L.SZONE,L.GRAVE,L.REMOVED].some(loc=>this.query(m.player,loc).some(c=>c&&this.name(c.code)==='Destiny Board'));
    const boardCard=this.name(this.placementCode)==='Destiny Board'||this.name(this.resolvingChain)==='Destiny Board';
    const rank=p=>{const edge=boardCard?(p.player===1?4-p.sequence:p.sequence):(p.player===1?p.sequence:4-p.sequence);return (p.player===m.player?0:16)+(p.location===L.MZONE?0:8)+(destiny&&p.location===L.SZONE&&p.sequence<5?edge:([4,2,0,1,3][p.sequence]??p.sequence));};
@@ -536,6 +570,18 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   const p=m.player,own=this.query(p,L.MZONE).filter(Boolean),enemy=this.query(1-p,L.MZONE).filter(Boolean);
   const stat=c=>this.data[c.code]||{},live=c=>c.location===L.MZONE?this.query(c.controller??p,L.MZONE)[c.sequence]:null,swapOriginalStats=side=>swapParity(this.aiModifiers,side),atk=c=>{const current=live(c);if(current?.attack!==undefined)return current.attack;const value=c.attack??stat(c).attack??0;return (stat(c).type&1)&&c.location!==L.MZONE&&swapOriginalStats(c.controller??p)?(c.defense??stat(c).defense??value):value},def=c=>{const current=live(c);if(current?.defense!==undefined)return current.defense;const value=c.defense??stat(c).defense??0;return (stat(c).type&1)&&c.location!==L.MZONE&&swapOriginalStats(c.controller??p)?(c.attack??stat(c).attack??value):value};
   const smart=smartContext(this,p,L,m);
+  if(this.rules>=3&&m.type===M.SELECT_UNSELECT_CARD){
+   if(this.modernSummon==='pendulum'&&m.select_cards.every(c=>c.controller===p&&(c.location===L.HAND||c.location===L.EXTRA))){
+    const candidates=m.select_cards.map((card,index)=>({index,value:smart.projectedAttack(card)}));
+    if(candidates.length)return {type:R.SELECT_UNSELECT_CARD,index:candidates.sort((a,b)=>b.value-a.value)[0].index};
+    if(m.can_finish||m.can_cancel)return {type:R.SELECT_UNSELECT_CARD,index:null};
+   }
+   if(this.modernSummon==='extra'&&m.select_cards.every(c=>c.controller===p&&c.location===L.MZONE)){
+    if(m.can_finish)return {type:R.SELECT_UNSELECT_CARD,index:null};
+    const materials=m.select_cards.map((c,index)=>({index,value:smart.expendable(live(c)||c)}));
+    if(materials.length)return {type:R.SELECT_UNSELECT_CARD,index:materials.sort((a,b)=>a.value-b.value)[0].index};
+   }
+  }
   // Gambler of Legend's 1 head: destroy our cheapest card (smart.ownLossPick), before the generic selection below.
   if(m.type===M.SELECT_CARD&&this.name(this.resolvingChain)==='Gambler of Legend'&&m.selects.length&&m.selects.every(c=>c.controller===p&&(c.location===L.MZONE||c.location===L.SZONE))){const source=this.activeChain?.find(l=>l.code===this.resolvingChain&&(l.controller??l.player)===p);return {type:R.SELECT_CARD,indicies:[smart.ownLossPick(m.selects.map(c=>({...c,...(this.query(p,c.location)[c.sequence]||{})})),source)]}}
   const visible=c=>!!(c.position&5),strength=c=>visible(c)?(c.position&1?atk(c):def(c)):smart.hiddenDefense(c);
@@ -735,6 +781,12 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
     return false;
    });
    if(helpful)return idle(I.SELECT_ACTIVATE,helpful.index);
+   if(this.rules>=3){
+    const pendulum=m.special_summons.findIndex(c=>c.location===L.SZONE&&isPendulum(this,c));
+    if(pendulum>=0)return idle(I.SELECT_SPECIAL_SUMMON,pendulum);
+    const scale=choosePendulumScale(this,m);
+    if(scale>=0)return idle(I.SELECT_ACTIVATE,scale);
+   }
    const ranked=list=>list.map((c,i)=>({c,i})).sort((a,b)=>atk(b.c)-atk(a.c));
    const firstMove=own.length===0&&enemy.length===0&&this.query(p,L.GRAVE).filter(Boolean).length===0;
    if(smart.battleBeforeSummon())return idle(I.TO_BP);

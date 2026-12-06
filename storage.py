@@ -169,6 +169,8 @@ def run_slots():
   if isinstance(run,dict) and run.get('stage')=='gameover':archive_run(run);clear_run(slot);run=None
   occupied=run_path(slot).exists() or run_path(slot).with_suffix('.bak').exists()
   summary={k:run.get(k) for k in ('character','round','loop','stage','lp','challenge_level','easy','last_played_at','cheated')} if isinstance(run,dict) else None
+  if summary and run.get('format'):
+   summary.update(format=run['format']['id'],parameters=run['format'].get('parameters',{}))
   slots.append(dict(slot=slot,run=summary,occupied=occupied and run is not None))
  return slots
 
@@ -216,6 +218,7 @@ def archive_run(run):
  run['history_id']=stable;key=stable+':'+str(run.get('loop',0))
  row={k:run.get(k) for k in ('character','challenge_level','round','loop','lp','gold','started_at','finished_at','stats','loss','artifacts','encore_won','unlocks_earned','content_unlocks_earned')}
  row.update(id=key,cursed_artifacts=run.get('cursed_artifacts'),secret_challenge=run.get('secret_challenge'),deck=[cid for cid in (run['pool'][i] for i in run.get('selected',[]) if 0<=i<len(run.get('pool',[]))) if not 191_000_000<=cid<201_000_000],mode=run.get('history_mode','solo'),partner=run.get('history_partner'),result='complete' if run.get('round',0)>=9 or run.get('stage')=='complete' else 'lost',timeline=[x for x in run.get('timeline',[]) if x.get('loop',1)==run.get('loop',0)+1])
+ if run.get('format'):row['format']=run['format']
  if run.get('easy'):row['easy']=True
  p=profile();rows=p.setdefault('run_history',[])
  old=next((i for i,x in enumerate(rows) if x.get('id')==key),None)
@@ -323,17 +326,22 @@ def register_collection(value):
  """Register owned cards only, never shop offers, opponents, or preview decks."""
  # Easy runs unlock nothing, so their cards stay out of the collection too (easy_mode.py).
  if not isinstance(value,dict) or value.get('easy'):return
+ from generations import CUSTOM_CARDS, SKILLS
+ def owned(x):return type(x)==int and (0<x<191000000 or x in CUSTOM_CARDS or x in SKILLS)
  ids=set()
  def collect(row):
   if not isinstance(row,dict):return
   for key in ('pool','guaranteed'):
    # Randomized cards (191000000+, random_cards.py) last for their run only and never join the collection.
-   ids.update(x for x in row.get(key,[]) if type(x)==int and 0<x<191000000)
+   ids.update(x for x in row.get(key,[]) if owned(x))
+  edition=row.get('format') or {}
+  skill=(edition.get('parameters') or {}).get('skill')
+  if edition.get('id')=='speed-duel' and type(skill)==int and skill in SKILLS:ids.add(skill)
   for key in ('deck','draftDeck','defeatedDeck'):
    deck=row.get(key)
    if isinstance(deck,dict):
     for zone in ('main','side','extra'):
-     ids.update(x for x in deck.get(zone,[]) if type(x)==int and 0<x<191000000)
+     ids.update(x for x in deck.get(zone,[]) if owned(x))
  collect(value)
  for row in value.get('duelists',[]):collect(row)
  ids.update(_collection_aliases.get(x,x) for x in list(ids))

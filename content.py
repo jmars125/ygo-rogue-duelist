@@ -247,6 +247,8 @@ def fixed_deck(run):
 OPPONENT_TIERS=FIXED_OPPONENTS
 def opponent_record(round_index,index,loop=0):
  from deck_files import read
+ import generations
+ if index in generations.DUELISTS:index=generations.DUELISTS[index]['base']
  if index in UC_OPPONENTS:
   if not loop:raise ValueError('UC opponents require a later loop.')
   return dict(UC_OPPONENTS[index]['deck'],tier=4)
@@ -383,5 +385,18 @@ for _id in sorted(set(TIER_EXCLUSIVE_OPPONENTS)|set(UC_OPPONENTS)):
  else:
   _row=UC_OPPONENTS[_id];_avatar=CHARACTERS[_row['character']]
   CHARACTERS.append(dict(_avatar,name=_row['name'],opponent_only=True,ultimate_collector=True,avatar_character=_row['character']))
+
+import generations
+for _id,_row in generations.DUELISTS.items():
+ if _id!=len(CHARACTERS):raise ValueError('Generations opponent identities must remain append-only.')
+ _avatar=CHARACTERS[_row['base']]
+ CHARACTERS.append(dict(name=_row['name'],sprite=f'generations/duelist-{_id}.png',background=_avatar.get('background',f'character-backgrounds/{_row["base"]}.jpg'),
+  pack=_row['pack'],generations_duelist=True,theme=_row['theme'],race=_row['race'],attribute='',cards=[],type=2,bonus='',color='#b4c8e2',
+  starting_relic={'Synchro':'deck_spyglass','Xyz':'carbon_copy','Pendulum':'echo_glass','Link':'underdog_clause',
+                  'Fusion':'fusion_chamber','Ritual':'ten_thousand_hands','Trap':'deck_spyglass'}.get(generations.PACKS[_row['pack']].get('style'),'deck_spyglass')))
+
+def eligible_for_run(run, round_index=None):
+ rd=run['round'] if round_index is None else round_index
+ return eligible_opponents(deck_round(dict(run,round=rd)),run.get('loop',0))+generations.eligible_duelists(run,rd)
 
 normalize_pack_references(CHARACTERS)

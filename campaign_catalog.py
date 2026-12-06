@@ -21,12 +21,12 @@ def watch_catalog():
  return dict(cpuWatchDecks=decks,cpuWatchOpponents=opponents)
 
 def card_sources(cid):
- import campaign as g
+ import campaign as g, generations
  cid=int(cid)
  if cid not in g.BY_ID:return dict(packs=[],opponents=[])
  identity=g.print_identity(cid)
  def includes(ids):return any(x in g.BY_ID and g.print_identity(x)==identity for x in ids)
- packs=[dict(id=p['id'],name=p['name']) for p in content.PACKS if includes(p['common']+p['rare']+p.get('starter_support',[]))]
+ packs=[dict(id=p['id'],name=p['name']) for p in [*content.PACKS,*generations.PACKS.values()] if includes(p['common']+p['rare']+p.get('starter_support',[]))]
  catalog=watch_catalog();opponents=[]
  for i,rows in catalog['cpuWatchDecks'].items():
   name=catalog['cpuWatchOpponents'].get(i,{}).get('name') or content.CHARACTERS[int(i)]['name']

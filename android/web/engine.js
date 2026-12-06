@@ -1,6 +1,7 @@
 import {trapReturnCompatibility} from './trap-return-compat.js';
 import {lpCapRules} from './lp-cap.js';
 import {forcedSourceRules,battleLockRules} from './prompt-sources.js';
+import {modernChainInfo} from './modern-chain-info.js';
 import {statCapRules,statText} from './stat-cap.js';
 import {startRecording,recordResponse,saveRecording} from './replays.js';
 import createCore,{OcgDuelMode as D,OcgLocation as L,OcgPosition as P,OcgQueryFlags as Q,OcgMessageType as M,OcgResponseType as R,SelectIdleCMDAction as I,SelectBattleCMDAction as B,cardMatchesOpcode,OcgRace,OcgAttribute,ocgMessageTypeStrings} from './vendor/package/dist/index.js';
@@ -15,34 +16,173 @@ export function expandedSeed(seed){let state=BigInt.asUintN(64,BigInt(seed));ret
 const once=load=>{let promise=null;return()=>promise??=load().catch(error=>{promise=null;throw error})};
 export const loadEngineData=once(()=>fetch('engine-data.json').then(r=>{if(!r.ok)throw Error('Could not load duel data');return r.json()}));
 const loadScripts=once(()=>fetch('scripts.json').then(r=>r.json()));
+const loadGenerationsEngine=once(async()=>{
+ const response=await fetch('generations-engine.json');
+ if(response.status===404)return {};
+ if(!response.ok)throw Error('Could not load Generations duel data');
+ return response.json();
+});
 const sharedCore=once(()=>createCore({sync:true}));
-export function loadDuelResources(){return Promise.all([loadEngineData(),loadScripts()]);}
+const masterRuleFlags=[D.MODE_MR1??D.MODE_GOAT,D.MODE_MR2,D.MODE_MR3,D.MODE_MR4,D.MODE_MR5];
+const baseQueryFlags=Q.CODE|Q.POSITION|Q.ATTACK|Q.DEFENSE|Q.LEVEL|Q.IS_PUBLIC|Q.COUNTERS|Q.STATUS|Q.ATTRIBUTE|Q.RACE|Q.EQUIP_CARD|Q.OWNER;
+const modernQueryFlags=Q.RANK|Q.LSCALE|Q.RSCALE|Q.LINK|Q.OVERLAY_CARD;
+const padZones=(rows,count)=>Array.from({length:count},(_,i)=>rows[i]??null);
+function zoneLabel({location,sequence},rules){
+ if(location===L.MZONE)return sequence>=5?`Extra Monster Zone ${sequence-4}`:`monster zone ${sequence+1}`;
+ if(rules>=3&&sequence===5)return 'Field Zone';
+ if(rules===3&&sequence>=6)return `Pendulum Zone ${sequence-5}`;
+ return `spell / trap zone ${sequence+1}`;
+}
+export const loadDuelResources=once(async()=>{
+ const [data,scripts,extension]=await Promise.all([loadEngineData(),loadScripts(),loadGenerationsEngine()]);
+ const additions=extension.constant_additions||{};
+ const merged={...scripts,...extension.scripts};
+ for(const [name, text] of Object.entries(additions))merged[name]=(merged[name]||'')+text;
+ return [{...data,...extension.engine_data},merged];
+});
 export class DuelEngine{
- constructor(cards){this.cards=new Map(cards.map(c=>[c.id,c]));this.logs=[];this.errors=[];this.turn=0;this.phase=0;this.player=0;this.pending=null;this.finished=null;this.last=null;}
+ constructor(cards){this.cards=new Map(cards.map(c=>[c.id,c]));this.logs=[];this.errors=[];this.turn=0;this.phase=0;this.player=0;this.pending=null;this.finished=null;this.last=null;this.rules=1;}
  async init(resources){const [data,scripts]=resources||await loadDuelResources();this.data=data;this.scripts={...scripts};
  // The bundled core predates the Link (31) and Pendulum-scale (32) chain queries. Vintage cards
  // have no Pendulum scale, but newer utility scripts query it on registration.
- if(this.scripts['chain.lua']&&![...this.cards.values()].some(c=>c.data?.type&0x1000000))this.scripts['chain.lua']=this.scripts['chain.lua'].replace('Chain.GetTriggeringScale            = chaininfo_fn(CHAININFO_TRIGGERING_LSCALE)','Chain.GetTriggeringScale            = function() return 0 end');
-if(this.scripts['chain.lua']&&![...this.cards.values()].some(c=>c.data?.type&0x4000000))this.scripts['chain.lua']=this.scripts['chain.lua'].replace('Chain.GetTriggeringLink             = chaininfo_fn(CHAININFO_TRIGGERING_LINK)','Chain.GetTriggeringLink             = function() return 0 end');
-for(const c of Object.values(data))if(typeof c.race!=='bigint')c.race=BigInt(c.race);this.core=await sharedCore();return this;}
- start(deck,enemy,lp,enemyLP,draw=5,seed=Date.now(),extra=[],enemyExtra=[],passives="",enemyDraw=5,tagTeams=null,rules=null){this.presentationDuel=(this.presentationDuel||0)+1;startRecording(this,[deck,enemy,lp,enemyLP,draw,seed,extra,enemyExtra,passives,enemyDraw,tagTeams,rules]);this.deckReversed=false;this.revealedTop=[null,null];this.lp=[lp,enemyLP];this.logs=[];this.errors=[];this.finished=null;this.turn=0;this.phase=0;this.player=0;this.pending=null;this.h=this.core.createDuel({flags:rules===2?D.MODE_MR2:(D.MODE_MR1??D.MODE_GOAT),seed:passives.includes('-- SHADOW_RUN_RNG 2')?expandedSeed(seed):[BigInt(seed),17n,71n,31n],team1:{startingLP:lp,startingDrawCount:draw,drawCountPerTurn:1},team2:{startingLP:enemyLP,startingDrawCount:enemyDraw,drawCountPerTurn:1},cardReader:code=>this.data[code]||null,scriptReader:name=>this.scripts[name.split('/').pop()]||null,errorHandler:(type,text)=>{this.errors.push(text);console.error('OCG',text);this.constructor.onScriptError?.(text,this)}});if(!this.h)throw Error('EDOPro could not create the duel.');for(const name of ['constant.lua','utility.lua'])this.core.loadScript(this.h,name,this.scripts[name]);this.core.loadScript(this.h,"shadow-forced-source.lua",forcedSourceRules);const teams=tagTeams||[[{main:deck,extra}],[{main:enemy,extra:enemyExtra}]];for(const [team,duelists] of teams.entries())for(const [duelist,cards] of duelists.entries())for(const [location,codes] of [[L.DECK,cards.main],[L.EXTRA,cards.extra||[]]])for(const code of codes)this.core.duelNewCard(this.h,{code,team,duelist,controller:team,location,sequence:0,position:P.FACEDOWN_DEFENSE});this.core.startDuel(this.h);this.core.loadScript(this.h,"shadow-trap-return-compat.lua",trapReturnCompatibility);this.core.loadScript(this.h,"shadow-lp-cap.lua",lpCapRules);this.core.loadScript(this.h,"shadow-battle-lock.lua",battleLockRules);if(passives)this.core.loadScript(this.h,"shadow-passives.lua",passives);this.core.loadScript(this.h,"shadow-stat-cap.lua",statCapRules);return this.advance();}
- name(code){return this.cards.get(code)?.name||'Card '+code;}
+ this.classicChainLua=this.scripts['chain.lua']
+  ?.replace('Chain.GetTriggeringScale            = chaininfo_fn(CHAININFO_TRIGGERING_LSCALE)','Chain.GetTriggeringScale            = function() return 0 end')
+  .replace('Chain.GetTriggeringLink             = chaininfo_fn(CHAININFO_TRIGGERING_LINK)','Chain.GetTriggeringLink             = function() return 0 end');
+for(const c of Object.values(data)){
+ if(typeof c.race!=='bigint')c.race=BigInt(c.race);
+ // Legacy CDB export kept Link markers in DEF. WASM expects them in their own field.
+ if(c.type&0x4000000&&!c.link_marker&&c.defense>0&&!(c.defense&~0x1ef)){
+  c.link_marker=c.defense;
+  c.defense=0;
+ }
+}
+this.core=await sharedCore();return this;}
+ start(deck,enemy,lp,enemyLP,draw=5,seed=Date.now(),extra=[],enemyExtra=[],passives="",enemyDraw=5,tagTeams=null,rules=null,format=null){
+  this.rules=rules??1;
+  this.speed=format?.id==='speed-duel';
+  this.rush=format?.id==='rush-duel';
+  this.custom=format?.id==='custom-recovery';
+  this.goat=format?.id==='goat';
+  const engineCode=id=>{
+   const code=this.cards.get(id)?.engine_id??id;
+   return this.goat?(this.data[code]?.goat_code??this.data[id]?.goat_code??code):code;
+  };
+  this.codeForDuel=engineCode;
+  for(const row of this.cards.values()){
+   if(row.engine_id&&!this.cards.has(row.engine_id))this.cards.set(row.engine_id,row);
+  }
+  this.printings=new Map();
+  for(const id of [...deck,...enemy,...extra,...enemyExtra]){
+   const code=engineCode(id), previous=this.printings.get(code);
+   this.printings.set(code,previous===undefined||previous===id?id:null);
+   if(this.goat&&this.data[code]?.era_desc&&this.cards.has(id))
+    this.cards.set(code,{...this.cards.get(id),id:code,data:this.data[code],desc:this.data[code].era_desc,strings:this.data[code].era_strings});
+  }
+  this.skills=this.speed&&Array.isArray(format.skills)?format.skills.map(id=>({id,faceUp:false})):[];
+  if(this.speed&&(tagTeams||this.skills.length!==2||this.skills.some(({id})=>!(this.data[engineCode(id)]?.type&0x8000000))))throw Error('Speed Duel requires one Skill per duelist.');
+  if(!Number.isInteger(this.rules)||masterRuleFlags[this.rules-1]===undefined)throw Error('Unsupported Master Rule: '+this.rules);
+  const [coreMajor,coreMinor]=this.core.getVersion();
+  const oldChainInfo=coreMajor===11&&coreMinor===0;
+  this.presentationDuel=(this.presentationDuel||0)+1;
+  startRecording(this,format?[deck,enemy,lp,enemyLP,draw,seed,extra,enemyExtra,passives,enemyDraw,tagTeams,rules,format]:[deck,enemy,lp,enemyLP,draw,seed,extra,enemyExtra,passives,enemyDraw,tagTeams,rules]);
+  this.deckReversed=false;this.revealedTop=[null,null];this.lp=[lp,enemyLP];this.logs=[];this.errors=[];this.finished=null;this.turn=0;this.phase=0;this.player=0;this.pending=null;
+  this.h=this.core.createDuel({
+   flags:this.speed?D.MODE_SPEED:this.rush?D.MODE_RUSH:this.goat?D.MODE_GOAT:masterRuleFlags[this.rules-1],
+   seed:passives.includes('-- SHADOW_RUN_RNG 2')?expandedSeed(seed):[BigInt(seed),17n,71n,31n],
+   team1:{startingLP:lp,startingDrawCount:draw,drawCountPerTurn:1},
+   team2:{startingLP:enemyLP,startingDrawCount:enemyDraw,drawCountPerTurn:1},
+   cardReader:code=>this.data[code]||null,
+   scriptReader:path=>{
+    const name=path.split('/').pop();
+    return (oldChainInfo&&this.rules<3&&name==='chain.lua'?this.classicChainLua:this.scripts[name])||null;
+   },
+   errorHandler:(type,text)=>{this.errors.push(text);console.error('OCG',text);this.constructor.onScriptError?.(text,this)},
+  });
+  if(!this.h)throw Error('EDOPro could not create the duel.');
+  this.core.loadScript(this.h,'constant.lua',this.scripts['constant.lua']);
+  this.core.loadScript(this.h,'utility.lua',this.scripts['utility.lua']);
+  if(oldChainInfo&&this.rules>=3)this.core.loadScript(this.h,'shadow-modern-chain-info.lua',modernChainInfo);
+  this.core.loadScript(this.h,"shadow-forced-source.lua",forcedSourceRules);
+  const teams=tagTeams||[[{main:deck,extra}],[{main:enemy,extra:enemyExtra}]];
+  for(const [team,duelists] of teams.entries())for(const [duelist,cards] of duelists.entries()){
+   const main=this.speed?[this.skills[team].id,...cards.main]:cards.main;
+   for(const [location,codes] of [[L.DECK,main],[L.EXTRA,cards.extra||[]]])for(const id of codes)
+    this.core.duelNewCard(this.h,{code:engineCode(id),team,duelist,controller:team,location,sequence:0,position:P.FACEDOWN_DEFENSE});
+  }
+  this.core.startDuel(this.h);
+  this.core.loadScript(this.h,"shadow-trap-return-compat.lua",trapReturnCompatibility);
+  this.core.loadScript(this.h,"shadow-lp-cap.lua",lpCapRules);
+  this.core.loadScript(this.h,"shadow-battle-lock.lua",battleLockRules);
+  if(passives)this.core.loadScript(this.h,"shadow-passives.lua",passives);
+  this.core.loadScript(this.h,"shadow-stat-cap.lua",statCapRules);
+  return this.advance();
+ }
+ printing(code){return this.printings?.get(code)??code;}
+ name(code){return (this.cards.get(this.printing(code))??this.cards.get(code))?.name||'Card '+code;}
  description(v){if(v===undefined||v===null)return '';const n=BigInt(v);if(systemStrings[String(n)]){const raw=systemStrings[String(n)],m=this.pending||{},c=m.card||m;let i=0;const args=[this.name(c.code||this.effect?.code||0),({2:'hand',4:'Monster Zone',8:'Spell & Trap Zone',16:'Graveyard',32:'banished zone'})[c.location]||'field'];return raw.replace(/%(?:\d+\$)?l?s/g,()=>args[i++]||'card');}const modern=this.cards.get(Number(n>>20n));if(modern)return modern.strings?.[Number(n&0xfffffn)]||EFFECT_TEXT[`${Number(n>>20n)}:${Number(n&0xfffffn)}`]||'';const legacy=this.cards.get(Number(n>>4n));return legacy?.strings?.[Number(n&15n)]||'';}
- advance(){this.pending=null;for(let step=0;step<1000;step++){const status=this.core.duelProcess(this.h);const messages=this.core.duelGetMessage(this.h);for(const m of messages){this.last=m;if(m.type===M.REVERSE_DECK){this.deckReversed=!this.deckReversed;if(!this.deckReversed)this.revealedTop=[null,null];}if(m.type===M.DECK_TOP&&m.count===0)this.revealedTop[m.player]=(m.position&5)?m.code:null;this.onMessage?.(m);if(m.type===M.RETRY)throw Error('The engine rejected that selection. Please choose a different legal response.');if(m.type===M.NEW_TURN){this.turn++;this.player=m.player;this.logs.unshift(`Turn ${this.turn} · ${m.player===0?'Your turn':'Opponent’s turn'}`)}if(m.type===M.NEW_PHASE)this.phase=m.phase;if(m.type===M.DAMAGE||m.type===M.PAY_LPCOST){this.lp[m.player]=Math.max(0,this.lp[m.player]-m.amount);this.logs.unshift(`${m.player===0?'You':'Opponent'} ${m.type===M.DAMAGE?'take':'pay'}${m.player===0?'':'s'} ${statText(m.amount)} LP.`)}if(m.type===M.RECOVER){this.lp[m.player]+=m.amount;this.logs.unshift(`${m.player===0?'You recover':'Opponent recovers'} ${m.amount} LP.`)}if(m.type===M.LPUPDATE)this.lp[m.player]=m.lp;if(m.type===M.MOVE&&m.from?.location===L.MZONE){const r=Number(m.reason??(m.wire?.length>=29?new DataView(Uint8Array.from(m.wire).buffer).getUint32(25,true):0))>>>0;if((r&0x2)&&(r&0x10))this.summonTributes=(this.summonTributes||0)+1}if([M.SUMMONING,M.SPSUMMONING,M.FLIPSUMMONING].includes(m.type)){const kind=m.type===M.FLIPSUMMONING?'Flip':m.type===M.SPSUMMONING?'Special':this.summonTributes?'Tribute':'Normal';this.summonTributes=0;this.logs.unshift(`${m.controller===0?`You ${kind} Summon`:`Opponent ${kind} Summons`} ${this.name(m.code)}.`)}if(m.type===M.CHAINING)this.logs.unshift(`${this.name(m.code)} activates.`);if(m.type===M.WIN)this.finished=m;const type=ocgMessageTypeStrings.get(m.type);if(type&&(type.startsWith('select_')||type.startsWith('announce_')||type==='sort_card'||type==='sort_chain'||type==='rock_paper_scissors'))this.pending=m;}this.logs=this.logs.slice(0,70);if(this.finished||status===0)return this.snapshot();if(status===1){if(this.pending?.type===M.SELECT_CHAIN&&!this.pending.forced&&!this.pending.selects.length){this.core.duelSetResponse(this.h,{type:R.SELECT_CHAIN,index:null});this.pending=null;continue}if(!this.pending)throw Error('Duel is waiting without a recognized prompt.');return this.snapshot()}}throw Error('Duel processing exceeded its safe step limit.');}
+ advance(){this.pending=null;for(let step=0;step<1000;step++){const status=this.core.duelProcess(this.h);const messages=this.core.duelGetMessage(this.h);for(const m of messages){this.last=m;if(m.type===M.REVERSE_DECK){this.deckReversed=!this.deckReversed;if(!this.deckReversed)this.revealedTop=[null,null];}if(m.type===M.DECK_TOP&&m.count===0)this.revealedTop[m.player]=(m.position&5)?m.code:null;if(this.speed&&m.type===M.HINT)this.updateSkill(m);this.onMessage?.(m);if(m.type===M.RETRY)throw Error('The engine rejected that selection. Please choose a different legal response.');if(m.type===M.NEW_TURN){this.turn++;this.player=m.player;this.logs.unshift(`Turn ${this.turn} · ${m.player===0?'Your turn':'Opponent’s turn'}`)}if(m.type===M.NEW_PHASE)this.phase=m.phase;if(m.type===M.DAMAGE||m.type===M.PAY_LPCOST){this.lp[m.player]=Math.max(0,this.lp[m.player]-m.amount);this.logs.unshift(`${m.player===0?'You':'Opponent'} ${m.type===M.DAMAGE?'take':'pay'}${m.player===0?'':'s'} ${statText(m.amount)} LP.`)}if(m.type===M.RECOVER){this.lp[m.player]+=m.amount;this.logs.unshift(`${m.player===0?'You recover':'Opponent recovers'} ${m.amount} LP.`)}if(m.type===M.LPUPDATE)this.lp[m.player]=m.lp;if(m.type===M.MOVE&&m.from?.location===L.MZONE){const r=Number(m.reason??(m.wire?.length>=29?new DataView(Uint8Array.from(m.wire).buffer).getUint32(25,true):0))>>>0;if((r&0x2)&&(r&0x10))this.summonTributes=(this.summonTributes||0)+1}if([M.SUMMONING,M.SPSUMMONING,M.FLIPSUMMONING].includes(m.type)){const kind=m.type===M.FLIPSUMMONING?'Flip':m.type===M.SPSUMMONING?'Special':this.summonTributes?'Tribute':'Normal';this.summonTributes=0;this.logs.unshift(`${m.controller===0?`You ${kind} Summon`:`Opponent ${kind} Summons`} ${this.name(m.code)}.`)}if(m.type===M.CHAINING)this.logs.unshift(`${this.name(m.code)} activates.`);if(m.type===M.WIN)this.finished=m;const type=ocgMessageTypeStrings.get(m.type);if(type&&(type.startsWith('select_')||type.startsWith('announce_')||type==='sort_card'||type==='sort_chain'||type==='rock_paper_scissors'))this.pending=m;}this.logs=this.logs.slice(0,70);if(this.finished||status===0)return this.snapshot();if(status===1){if(this.pending?.type===M.SELECT_CHAIN&&!this.pending.forced&&!this.pending.selects.length){this.core.duelSetResponse(this.h,{type:R.SELECT_CHAIN,index:null});this.pending=null;continue}if(!this.pending)throw Error('Duel is waiting without a recognized prompt.');return this.snapshot()}}throw Error('Duel processing exceeded its safe step limit.');}
+ updateSkill({player,hint_type,hint}){
+  const skill=this.skills[player];
+  if(!skill||![200,201,202,203].includes(hint_type))return;
+  if(hint_type===202)skill.faceUp=Boolean(BigInt(hint)>>32n&1n);
+  if(hint_type===203)skill.removed=true;
+ }
  respond(response){const prev=this.pending;this.core.duelSetResponse(this.h,response);try{const result=this.advance();recordResponse(this,response);return result}catch(e){this.pending=prev;throw e}}
- query(player,location){return this.core.duelQueryLocation(this.h,{controller:player,location,flags:Q.CODE|Q.POSITION|Q.ATTACK|Q.DEFENSE|Q.LEVEL|Q.IS_PUBLIC|Q.COUNTERS|Q.STATUS|Q.ATTRIBUTE|Q.RACE|Q.EQUIP_CARD|Q.OWNER})?.map((c,sequence)=>c?{...c,controller:player,location,sequence,type:this.data[c.code]?.type||0}:null)||[];}
- snapshot(){return {lp:this.lp,turn:this.turn,phase:this.phase,player:this.player,pending:this.pending,finished:this.finished,players:[0,1].map(p=>({monsters:this.query(p,L.MZONE).slice(0,5),spells:this.query(p,L.SZONE),hand:this.query(p,L.HAND),grave:this.query(p,L.GRAVE),banished:this.query(p,L.REMOVED),deck:this.core.duelQueryCount(this.h,p,L.DECK),extra:this.core.duelQueryCount(this.h,p,L.EXTRA),deckTop:this.deckReversed?this.query(p,L.DECK).filter(Boolean).at(-1)?.code:this.revealedTop[p]}))};}
+ query(player,location){
+  const hasModernCards=this.rules>=3&&[L.MZONE,L.SZONE,L.EXTRA,L.HAND,L.GRAVE,L.REMOVED].includes(location);
+  const flags=hasModernCards?baseQueryFlags|modernQueryFlags:baseQueryFlags;
+  return this.core.duelQueryLocation(this.h,{controller:player,location,flags})?.map((c,sequence)=>c?{...c,controller:player,location,sequence,type:this.data[c.code]?.type||0}:null)||[];
+ }
+ snapshot(){
+  const modern=this.rules>=3;
+  const players=[0,1].map(p=>{
+   const monsters=this.query(p,L.MZONE),spells=this.query(p,L.SZONE);
+   return {
+    monsters:this.speed||this.rush?padZones(monsters,5):this.rules>=4?padZones(monsters,7):monsters.slice(0,5),
+    spells:modern?padZones(spells,8):spells,
+    hand:this.query(p,L.HAND),
+    grave:this.query(p,L.GRAVE),
+    banished:this.query(p,L.REMOVED),
+    deck:this.core.duelQueryCount(this.h,p,L.DECK),
+    extra:this.core.duelQueryCount(this.h,p,L.EXTRA),
+    ...(modern?{faceUpExtra:this.query(p,L.EXTRA).filter(c=>c&&(c.position&P.FACEUP))}:{}),
+    deckTop:this.deckReversed?this.query(p,L.DECK).filter(Boolean).at(-1)?.code:this.revealedTop[p],
+   };
+  });
+  return {lp:this.lp,turn:this.turn,phase:this.phase,player:this.player,rules:this.rules,pending:this.pending,finished:this.finished,players,
+   ...(this.speed?{speed:true,skills:this.skills.map(skill=>({...skill}))}:this.rush?{rush:true}:{})};
+ }
  choices(m=this.pending){if(!m)return [];let out=[];const add=(label,response,code)=>out.push({label,response,code});const addlist=(arr,label,type,action)=>arr.forEach((c,index)=>add(`${label} · ${this.name(c.code)}${label==='Activate'&&this.description(c.description)?' — '+this.description(c.description):''}`,{type,action,index},c.code));switch(m.type){case M.SELECT_IDLECMD:addlist(m.summons,'Summon',R.SELECT_IDLECMD,I.SELECT_SUMMON);addlist(m.special_summons,'Special summon',R.SELECT_IDLECMD,I.SELECT_SPECIAL_SUMMON);addlist(m.monster_sets,'Set',R.SELECT_IDLECMD,I.SELECT_MONSTER_SET);addlist(m.spell_sets,'Set',R.SELECT_IDLECMD,I.SELECT_SPELL_SET);addlist(m.activates,'Activate',R.SELECT_IDLECMD,I.SELECT_ACTIVATE);addlist(m.pos_changes,'Change position',R.SELECT_IDLECMD,I.SELECT_POS_CHANGE);if(m.to_bp)add('Enter battle phase →',{type:R.SELECT_IDLECMD,action:I.TO_BP,index:null});if(m.to_ep)add('End turn →',{type:R.SELECT_IDLECMD,action:I.TO_EP,index:null});break;
  case M.SELECT_BATTLECMD:addlist(m.attacks,'Attack',R.SELECT_BATTLECMD,B.SELECT_BATTLE);addlist(m.chains,'Activate',R.SELECT_BATTLECMD,B.SELECT_CHAIN);if(m.to_m2)add('Main phase 2 →',{type:R.SELECT_BATTLECMD,action:B.TO_M2,index:null});if(m.to_ep)add('End turn →',{type:R.SELECT_BATTLECMD,action:B.TO_EP,index:null});break;
  case M.SELECT_CHAIN:m.selects.forEach((c,index)=>add((this.chainDepth?'Chain':'Activate')+' · '+this.name(c.code)+(this.description(c.description)?' — '+this.description(c.description):''),{type:R.SELECT_CHAIN,index},c.code));if(!m.forced)add(this.chainDepth?'Do not chain':'Do not activate',{type:R.SELECT_CHAIN,index:null});break;
  case M.SELECT_EFFECTYN:case M.SELECT_YESNO:for(const yes of [true,false])add(yes?'Yes · activate / confirm':'No · decline',{type:m.type===M.SELECT_EFFECTYN?R.SELECT_EFFECTYN:R.SELECT_YESNO,yes},m.code);break;
  case M.SELECT_OPTION:m.options.forEach((v,index)=>add(`${index+1}: ${this.description(v)||'Resolve effect'}`,{type:R.SELECT_OPTION,index}));break;
  case M.SELECT_POSITION:for(const [position,label]of [[1,'Face-up attack'],[4,'Face-up defense'],[8,'Face-down defense'],[2,'Face-down attack']])if(m.positions&position)add(label,{type:R.SELECT_POSITION,position});break;
- case M.SELECT_PLACE:case M.SELECT_DISFIELD:{let places=[];for(let side=0;side<2;side++)for(const [location,offset,count]of [[L.MZONE,0,5],[L.SZONE,8,8]])for(let seq=0;seq<count;seq++)if(!(m.field_mask&(1<<(side*16+offset+seq))))places.push({player:side===0?m.player:1-m.player,location,sequence:seq});for(const p of places)add(`${p.player===m.player?'Your':'Opponent’s'} ${p.location===L.MZONE?'monster':'spell / trap'} zone ${p.sequence+1}`,{type:m.type===M.SELECT_PLACE?R.SELECT_PLACE:R.SELECT_DISFIELD,places:[p]});break;}
+ case M.SELECT_PLACE:case M.SELECT_DISFIELD:{
+  const type=m.type===M.SELECT_PLACE?R.SELECT_PLACE:R.SELECT_DISFIELD;
+  const rows=[[L.MZONE,0,this.rules>=4?7:5],[L.SZONE,8,8]];
+  for(let side=0;side<2;side++)for(const [location,offset,count] of rows)for(let sequence=0;sequence<count;sequence++){
+   if(m.field_mask&(1<<(side*16+offset+sequence)))continue;
+   const place={player:side===0?m.player:1-m.player,location,sequence};
+   const owner=side===0?'Your':"Opponent's";
+   add(`${owner} ${zoneLabel(place,this.rules)}`,{type,places:[place]});
+  }
+  break;
+ }
  case M.SELECT_UNSELECT_CARD:m.select_cards.forEach((c,index)=>add('Select · '+this.name(c.code),{type:R.SELECT_UNSELECT_CARD,index},c.code));m.unselect_cards.forEach((c,i)=>add('Unselect · '+this.name(c.code),{type:R.SELECT_UNSELECT_CARD,index:m.select_cards.length+i},c.code));if(m.can_finish||m.can_cancel)add(m.can_finish?'Finish selection':'Cancel',{type:R.SELECT_UNSELECT_CARD,index:null});break;
  case M.SORT_CARD:case M.SORT_CHAIN:add('Keep this order',{type:R.SORT_CARD,order:null});break;
  case M.ANNOUNCE_NUMBER:m.options.forEach((v,index)=>add(String(v),{type:R.ANNOUNCE_NUMBER,value:index}));break;
- case M.ANNOUNCE_CARD:for(const c of this.cards.values())if(cardMatchesOpcode(this.data[c.id],m.opcodes))add(c.name,{type:R.ANNOUNCE_CARD,card:c.id},c.id);break;
+ case M.ANNOUNCE_CARD:{
+  const seen=new Set();
+  for(const c of this.cards.values()){
+   const id=this.codeForDuel(c.id), data=this.data[id];
+   if(!data||data.type&0x8000000||seen.has(id)||Boolean(c.format==='rush-duel')!==this.rush||
+      (c.format==='custom'&&!this.custom)||!cardMatchesOpcode(data,m.opcodes))continue;
+   seen.add(id);
+   add(c.name,{type:R.ANNOUNCE_CARD,card:id},id);
+  }
+  break;
+ }
  case M.ROCK_PAPER_SCISSORS:['Rock','Paper','Scissors'].forEach((v,i)=>add(v,{type:R.ROCK_PAPER_SCISSORS,value:i+1}));break;
  }return out;}
  auto(m=this.pending){const choices=this.choices(m),p=m.player;const atk=c=>this.data[c.code]?.attack||0;const ranked=arr=>arr.map((c,i)=>({c,i})).sort((a,b)=>atk(b.c)-atk(a.c));switch(m.type){case M.SELECT_IDLECMD:{const summoned=ranked(m.summons)[0];if(summoned)return {type:R.SELECT_IDLECMD,action:I.SELECT_SUMMON,index:summoned.i};if(m.spell_sets.length)return {type:R.SELECT_IDLECMD,action:I.SELECT_SPELL_SET,index:0};if(m.to_bp)return {type:R.SELECT_IDLECMD,action:I.TO_BP,index:null};return {type:R.SELECT_IDLECMD,action:I.TO_EP,index:null}}

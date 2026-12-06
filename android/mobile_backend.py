@@ -1,6 +1,7 @@
 """Thin mobile transport over the shared campaign rules."""
 import json, random, re
 import campaign as g, content, storage, achievement_model, passives, random_cards
+import generations
 
 run=None
 tag_session=None
@@ -144,7 +145,9 @@ def dispatch(raw):
  elif action=='remember-level':
   import challenge_levels
   character=int(value['character']);profile=storage.profile()
-  if character not in content.PLAYABLE_IDS or character not in profile['unlocked']:raise ValueError('Choose an unlocked character.')
+  if not ((character in content.PLAYABLE_IDS and character in profile['unlocked'])
+          or (character in generations.DUELISTS and character in profile.get('generation_duelists',[]))):
+   raise ValueError('Choose an unlocked character.')
   level=challenge_levels.validate(character,value['level'])
   profile.setdefault('character_last_levels',{})[str(character)]=level
   storage.write(storage.ROOT/'profile.json',profile)
@@ -166,7 +169,8 @@ def dispatch(raw):
   if storage.read(storage.run_path(slot)) and not value.get('replace'):raise ValueError('Confirm before replacing this saved run.')
   # Easy mode (easy_mode.py): value['easy'] from the difficulty prompt before the save slot (mobile.js newRun).
   easy=bool(value.get('easy'))
-  candidate=g.new_run(int(value['character']),level=int(value.get('level',0)),variant=int(value.get('variant',0)),easy=easy);candidate['_save_slot']=slot
+  candidate=g.new_run(int(value['character']),level=int(value.get('level',0)),variant=int(value.get('variant',0)),easy=easy,
+   format_key=value.get('format',generations.CLASSIC),parameters=value.get('parameters'));candidate['_save_slot']=slot
   # The character's saved card marks (Character settings) start every new run.
   if storage.saved_marks(candidate['character']):candidate['card_marks']=storage.saved_marks(candidate['character'])
   g.save(candidate);storage.record_run_start(candidate);storage.select_slot(slot);run=candidate
@@ -177,7 +181,9 @@ def dispatch(raw):
   # only until the first duel of the run has ended.
   if not restartable(run):raise ValueError('The run can only be restarted before the end of its first duel.')
   slot=storage.active_slot()
-  candidate=g.new_run(int(run['character']),level=int(run.get('challenge_level',0)),variant=int(run.get('variant',0)),easy=bool(run.get('easy')));candidate['_save_slot']=slot
+  saved_format=run.get('format') or {}
+  candidate=g.new_run(int(run['character']),level=int(run.get('challenge_level',0)),variant=int(run.get('variant',0)),easy=bool(run.get('easy')),
+   format_key=generations.format_id(run),parameters=saved_format.get('parameters'),period=saved_format.get('period'));candidate['_save_slot']=slot
   # The character's saved card marks (Character settings) start every new run.
   if storage.saved_marks(candidate['character']):candidate['card_marks']=storage.saved_marks(candidate['character'])
   g.save(candidate);storage.record_run_start(candidate);storage.select_slot(slot);run=candidate
@@ -241,12 +247,20 @@ def dispatch(raw):
   if content.copies_deck(run):g.copy_deck(run)
   if content.CHARACTERS[run['character']].get('engine_deck'):g.engine_deck(run)
  elif action=='begin':
-  g.prepare_duel(run)
+  rng=generations.seeded_rng(run,'duel',run.get('opponent'))
+  g.prepare_duel(run,rng)
   lua=(g.RUNTIME/'puzzles/shadow-run.lua').read_text(encoding='utf8')
   groups={}
   for cid,player,location in re.findall(r'Debug.AddCard\((\d+),(\d),\d,(LOCATION_\w+),',lua):groups.setdefault((int(player),location),[]).append(int(cid))
   info=re.findall(r'Debug.SetPlayerInfo\((\d),(\d+),(\d+),1\)',lua)
-  run['mobile_duel']=dict(deck=groups.get((0,'LOCATION_DECK'),[]),enemy=groups.get((1,'LOCATION_DECK'),[]),extra=groups.get((0,'LOCATION_EXTRA'),[]),enemyExtra=groups.get((1,'LOCATION_EXTRA'),[]),lp=int(info[0][1]),enemyLP=int(info[1][1]),draw=int(info[0][2]),enemyDraw=int(info[1][2]),seed=random.randrange(1,2**31),responses=[],passives=passives.script(run))
+  run['mobile_duel']=dict(deck=groups.get((0,'LOCATION_DECK'),[]),enemy=groups.get((1,'LOCATION_DECK'),[]),extra=groups.get((0,'LOCATION_EXTRA'),[]),enemyExtra=groups.get((1,'LOCATION_EXTRA'),[]),lp=int(info[0][1]),enemyLP=int(info[1][1]),draw=int(info[0][2]),enemyDraw=int(info[1][2]),seed=rng.randrange(1,2**31),responses=[],passives=passives.script(run))
+  if run.get('format'):run['mobile_duel']['rules']=generations.round_rules(run)
+  if 'duel_format' in run['duel']:
+   run['mobile_duel'].update(format=run['duel']['duel_format'],passives='')
+  elif generations.format_id(run)=='custom-recovery':
+   run['mobile_duel']['format']={'id':'custom-recovery'}
+  elif (run.get('format') or {}).get('banlist')=='goat-2005-04-01':
+   run['mobile_duel']['format']={'id':'goat'}
  elif action=='response':
   wrapped=isinstance(value,dict) and 'response' in value
   response=value['response'] if wrapped else value
@@ -259,7 +273,7 @@ def dispatch(raw):
   return partial(persist=True)
  elif action=='finish':
   result=dict(protocol=1,id=run['duel']['id'],winner=value['winner'],lp=value['lp'],reason=value.get('reason',0),events=value.get('events',[]))
-  g.finish_duel(run,result);run.pop('mobile_duel',None)
+  g.finish_duel(run,result,generations.seeded_rng(run,'victory',run.get('opponent')));run.pop('mobile_duel',None)
   if run.get('secret_challenge')=='relicless':
    import secret_challenge
    run=secret_challenge.return_after_win(g,run)
@@ -277,16 +291,17 @@ def dispatch(raw):
   else:
    main=g.opponent_deck(content.deck_round(run),random.Random(opponent+run['round']*101),opponent,run.get('tutorial_variants',{}).get(str(opponent),0),loop=run.get('loop',0))
    extra=[] if content.deck_round(run)==0 and not run.get('loop') else content.opponent_record(content.deck_round(run),opponent,run.get('loop',0))['extra']
+   main,extra=generations.opponent_deck(dict(run,opponent=opponent),main,extra,g)
    result=deck_view.ordered(main+extra,g.BY_ID)
  elif action=='cursed-choose':
   import cursed_relics
-  cursed_relics.choose(run,str(value))
+  cursed_relics.choose(run,str(value),generations.seeded_rng(run,'curse-pick',value))
  elif action=='cursed-reroll':
   import cursed_relics
-  cursed_relics.reroll(run)
+  cursed_relics.reroll(run,generations.seeded_rng(run,'curse-reroll'))
  elif action=='cursed-skip':
   import cursed_relics
-  cursed_relics.skip(run)
+  cursed_relics.skip(run,generations.seeded_rng(run,'curse-skip'))
  elif action=='reveal-opponent':
   import boss_selection
   result=boss_selection.reveal(run,value)
@@ -301,12 +316,12 @@ def dispatch(raw):
   import reward_slots
   reward_slots.accept(run,value)
   g.update_profile(run)
- elif action=='shop-reroll':result=g.reroll_shop(run)
+ elif action=='shop-reroll':result=g.reroll_shop(run,generations.seeded_rng(run,'shop-reroll',run.get('shop_rerolls',0)))
  elif action=='relic-lock':result=g.lock_relic(run,int(value))
  elif action=='relic-banish':result=g.banish_relic(run,int(value))
  elif action=='sell-relic':result=g.sell_relic(run,str(value))
- elif action=='buy-many':result=g.buy_many(run,value)
- elif action=='buy':result=g.buy(run,int(value))
+ elif action=='buy-many':result=g.buy_many(run,value,generations.seeded_rng(run,'buy-many',value,run.get('card_purchases',0)))
+ elif action=='buy':result=g.buy(run,int(value),generations.seeded_rng(run,'buy',value,run.get('card_purchases',0)))
  elif action=='reset-progress':storage.reset_progress();run=None
  elif action=='golden-card':
   from golden_cards import choose

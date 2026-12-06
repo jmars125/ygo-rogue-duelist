@@ -83,7 +83,8 @@ export function splitDeckMarkup(deck,rest,cardMarkup,extraTab,page=null,counts=n
 }
 // Fusion, Synchro, Xyz and Link: the cards the split's Extra Deck pane holds.
 export const EXTRA_DECK_TYPES=0x40|0x2000|0x800000|0x4000000;
-export const isExtraDeckCard=c=>!!((c?.data?.type|0)&EXTRA_DECK_TYPES);
+export const isExtraDeckCard=c=>!!((c?.data?.type|0)&EXTRA_DECK_TYPES)||
+ c?.format==='rush-duel'&&(c.data.type&0x81)===0x81;
 // Real counts per pane when stacks fold copies into one tile; `deck` and `rest` are the unfolded lists.
 export function splitCounts(deck,rest,isExtra){let n=0;for(const i of deck)if(isExtra(i))n++;return {'deck-pane':deck.length-n,'deck-extra-pane':n,'collection-pane':rest.length}}
 // Scroll positions of every deck scroller in `root` (one grid, or both split panes), so a redraw can put them back.

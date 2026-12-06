@@ -6,3 +6,10 @@ test('invalid replay cannot block valid neighbours and returns actionable error'
 test('bad acknowledgement is never accepted',async()=>{const result=await sendReplayBatch([{bytes}],async()=>Response.json({results:[{ok:true,id:'wrong'}]}));assert(!result[0].ok);});
 test('old server fallback preserves original single-replay route',async()=>{const h=setup();const result=await sendReplayBatch([{bytes}],async(url,args)=>url.endsWith('/batch')?new Response('',{status:404}):h.request(url,args));assert(result[0].ok);});
 test('bundle size limits and per-replay size limits remain enforced',async()=>{const h=setup();assert.equal((await h.request('https://test/v1/replays/batch',{method:'POST',body:JSON.stringify({replays:Array(11).fill('')})})).status,400);assert.equal((await h.request('https://test/v1/replays/batch',{method:'POST',body:'x'.repeat(280001)})).status,400);await assert.rejects(validate(new Uint8Array(MAX_REPLAY_BYTES)),/100 kB/);});
+test('Master Rules 1 through 5 and the legacy replay headers are accepted',async()=>{
+ const prefix=[[1],[1],8000,8000,5,123,[],[],'',5,null];
+ const make=start=>gzipSync(JSON.stringify({format:'ygo-replay',version:1,core:'ocgcore-wasm-0.1.2',build:'test',start,responses:[],ended:false}));
+ assert.equal((await validate(make(prefix))).steps,0);
+ for(const rules of [null,1,2,3,4,5])assert.equal((await validate(make([...prefix,rules]))).steps,0);
+ for(const invalid of [0,6,3.5,'5',{}])await assert.rejects(validate(make([...prefix,invalid])),/Invalid duel rules/);
+});

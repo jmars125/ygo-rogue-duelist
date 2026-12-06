@@ -1,6 +1,7 @@
 import {downloadBlob} from './asset-download.js';
 // Retain compressed audio and relic artwork; never allocate a player for every song.
 const assetURLs=new Map(),originalPaths=new Map();
+const optionalAudio=new Set(['assets/sfx/cheer-applause.ogg','assets/sfx/cheer-applause-loop.ogg']);
 export const assetURL=path=>assetURLs.get(decodeURIComponent(path))||path;
 export const originalAssetPath=url=>originalPaths.get(url)||url;
 export async function preloadStartupAssets(onProgress=()=>{},options={}){
@@ -17,9 +18,9 @@ export async function preloadStartupAssets(onProgress=()=>{},options={}){
    if(manifest.audio.includes(path)||path.startsWith('assets/relics/')){const url=makeURL(blob);assetURLs.set(path,url);originalPaths.set(url,path);}
   }}catch(error){failures.push(path);console.warn(String(error));}loaded++;report();
  }}));
- const soundFailures=failures.filter(path=>manifest.audio.includes(path));
+ const soundFailures=failures.filter(path=>manifest.audio.includes(path)&&!optionalAudio.has(path));
  if(soundFailures.length)throw Error(soundFailures.length+' sound files could not load: '+soundFailures.join(', ')+'. Check your connection and retry.');
  // Optional artwork can retry naturally when its screen opens.
  options.onFailures?.(failures);
- return manifest.audio.filter(path=>!path.startsWith('assets/music/'));
+ return manifest.audio.filter(path=>!path.startsWith('assets/music/')&&!failures.includes(path));
 }
